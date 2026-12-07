@@ -3,7 +3,7 @@ import random
 from estructuras.grafo_ponderado import GrafoPonderado
 
 
-def generar_red_urbana(n: int, semilla: int = 42) -> GrafoPonderado:
+def generar_red_urbana(n: int, grado_promedio: float = 3.33, semilla: int = 42) -> GrafoPonderado:
     """
     Genera una red urbana conexa con distribución espacial ordenada
     (cuadrícula panorámica con ligera variación orgánica) para evitar
@@ -54,7 +54,7 @@ def generar_red_urbana(n: int, semilla: int = 42) -> GrafoPonderado:
         x2, y2 = coordenadas[v]
         dist_recta = math.hypot(x2 - x1, y2 - y1)
         # Factor >= 1.05 para garantizar que la heurística euclidiana de A* sea admisible
-        peso = round(max(1, dist_recta * rng.uniform(1.05, 1.32)))
+        peso = int(round(max(1, dist_recta * rng.uniform(1.05, 1.32))))
         congestion = rng.randint(15, 85)
         grafo.agregar_conexion(u, v, peso, congestion)
         aristas_creadas.add(par)

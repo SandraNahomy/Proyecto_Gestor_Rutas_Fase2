@@ -105,7 +105,26 @@
       border: 1px solid var(--border); cursor: pointer; font-weight: 600;
     }
     .tool-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .tool-btn.heur-btn.active { background: #c084fc; color: #1e1b4b; border-color: #c084fc; }
     .tool-btn.magic { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); }
+
+    .arista-builder {
+      background: rgba(30, 41, 59, 0.96); border-bottom: 1px solid var(--border);
+      padding: 6px 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      font-size: 0.76rem; color: #cbd5e1;
+    }
+    .builder-group {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .arista-builder select, .arista-builder input {
+      padding: 4px 7px; font-size: 0.76rem;
+    }
+    .arista-builder button {
+      padding: 5px 9px; font-size: 0.75rem; background: var(--ok); color: #052e16;
+    }
+    .arista-builder button.heur-save {
+      background: #c084fc; color: #1e1b4b;
+    }
 
     .ruta-bar {
       background: rgba(6, 78, 59, 0.32); border-bottom: 1px solid rgba(16, 185, 129, 0.35);
@@ -130,17 +149,17 @@
     <div>
       <span class="tag">Algoritmos de Grafos · Paso a Paso</span>
       <h1>Ejecución Línea por Línea</h1>
-      <p class="sub">Grafos predefinidos y generador aleatorio en vivo.</p>
+      <p class="sub">Grafos predefinidos, aleatorios y editor personalizado.</p>
     </div>
 
     <div class="box">
       <div class="box-header"><span>1. Tipo de Red y Ruta</span></div>
-      <label>Red Predefinida o Aleatoria
+      <label>Red Predefinida, Aleatoria o Personalizada
         <select id="presetGrafo" onchange="cargarPreset()">
           <option value="8">Predefinido 1 · Pequeño (8 estaciones A–H)</option>
           <option value="12">Predefinido 2 · Mediano (12 estaciones D1–D12)</option>
           <option value="aleatorio">Red Generada Aleatoriamente (N estaciones)</option>
-          <option value="vacio">Lienzo en Blanco (Manual)</option>
+          <option value="vacio">Personalizado · Lienzo en Blanco</option>
         </select>
       </label>
 
@@ -157,7 +176,7 @@
             <option value="dfs">DFS (Profundidad)</option>
             <option value="bfs">BFS (Anchura)</option>
             <option value="dijkstra">Dijkstra</option>
-            <option value="a_estrella">A* (A-Star)</option>
+            <option value="a_estrella" selected>A* (A-Star)</option>
           </select>
         </label>
         <label>Origen <select id="origen" onchange="prepararTraza()"></select></label>
@@ -167,7 +186,7 @@
 
     <div class="box">
       <div class="box-header">
-        <span id="tituloPseudo">DFS(G, inicio, meta)</span>
+        <span id="tituloPseudo">A_ESTRELLA(G, inicio, meta)</span>
         <span id="contadorPaso">Paso 0 / 0</span>
       </div>
 
@@ -222,15 +241,41 @@
         <span style="font-size:0.75rem; color:var(--muted); font-weight:700;">EDITOR:</span>
         <button class="tool-btn active" id="modoMover" onclick="setModo('mover')">🖱️ Mover</button>
         <button class="tool-btn" id="modoNodo" onclick="setModo('nodo')">➕ Estación</button>
-        <button class="tool-btn" id="modoArista" onclick="setModo('arista')">🔗 Conectar</button>
+        <button class="tool-btn" id="modoArista" onclick="setModo('arista')">🔗 Agregar Arista</button>
+        <button class="tool-btn heur-btn" id="modoHeuristica" onclick="setModo('heuristica')">🎯 Editar h(n)</button>
         <button class="tool-btn" id="modoBorrar" onclick="setModo('borrar')">🗑️ Borrar</button>
       </div>
       <div class="tool-group">
         <label style="flex-direction:row; align-items:center; gap:5px; font-size:0.76rem; cursor:pointer;">
           <input type="checkbox" id="verPesos" checked onchange="dibujar()" /> Pesos (km)
         </label>
+        <label style="flex-direction:row; align-items:center; gap:5px; font-size:0.76rem; cursor:pointer; color:#d8b4fe;">
+          <input type="checkbox" id="verHeuristica" checked onchange="dibujar()" /> Valores h(n) (A*)
+        </label>
         <button class="tool-btn magic" onclick="autoOrganizar()">✨ Auto-Organizar</button>
         <button class="tool-btn" onclick="limpiarTodo()">🧹 Limpiar</button>
+      </div>
+    </div>
+
+    <div class="arista-builder">
+      <div class="builder-group">
+        <strong style="color:#38bdf8;">🔗 Arista:</strong>
+        <span>De</span>
+        <select id="aristaDesde"></select>
+        <span>a</span>
+        <select id="aristaHasta"></select>
+        <span>Costo:</span>
+        <input type="number" id="aristaPeso" value="5" min="1" step="1" style="width:65px;" />
+        <button onclick="agregarAristaManual()">➕ Conectar</button>
+      </div>
+
+      <div class="builder-group" style="border-left: 1px solid #334155; padding-left: 12px;">
+        <strong style="color:#d8b4fe;">🎯 Heurística h(n):</strong>
+        <span>Nodo</span>
+        <select id="heurNodo" onchange="sincronizarInputHeuristica()"></select>
+        <span>h =</span>
+        <input type="number" id="heurValor" placeholder="0" min="0" step="1" style="width:65px;" />
+        <button class="heur-save" onclick="asignarHeuristicaManual()">✔ Guardar h</button>
       </div>
     </div>
 
@@ -242,14 +287,14 @@
     <canvas id="lienzo"></canvas>
 
     <div class="footer-bar">
-      <div style="display:flex; gap:12px; flex-wrap:wrap;">
+      <div style="display:flex; gap:11px; flex-wrap:wrap;">
         <span><i class="dot" style="background:#22c55e"></i>Origen</span>
         <span><i class="dot" style="background:#ef4444"></i>Destino</span>
-        <span><i class="dot" style="background:#10b981"></i>Ruta Activa (con flechas)</span>
-        <span><i class="dot" style="background:#38bdf8"></i>Árbol Explorado</span>
-        <span><i class="dot" style="background:#f87171"></i>❌ Descartado</span>
+        <span><i class="dot" style="background:#10b981"></i>Ruta Óptima</span>
+        <span><i class="dot" style="background:#38bdf8"></i>Aristas Exploradas</span>
+        <span><i class="dot" style="background:#c084fc"></i>h(n): Estimación en nodo (A*)</span>
       </div>
-      <div>Arrastra cualquier nodo si deseas ajustarlo</div>
+      <div>Rueda del mouse: zoom · Haz clic en un nodo con 🎯 Editar h(n) para fijar su heurística</div>
     </div>
   </main>
 
@@ -262,17 +307,25 @@
     let timerSimulacion = null;
     let velocidadMs = 500;
     let infoOrigenRed = 'Predefinido';
+    let zoomVista = 1;
 
     let modoEditor = 'mover';
     let nodoArrastrado = null;
     let nodoPendienteConexion = null;
 
     function ajustarCanvas() {
-      canvas.width = canvas.parentElement.clientWidth;
-      canvas.height = canvas.parentElement.clientHeight;
+      canvas.width = canvas.clientWidth;
+      canvas.height = canvas.clientHeight;
       dibujar();
     }
     window.addEventListener('resize', ajustarCanvas);
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      zoomVista = Math.min(4, Math.max(0.55, zoomVista * factor));
+      dibujar();
+    }, { passive: false });
 
     function setVelocidad(ms, btnId) {
       velocidadMs = ms;
@@ -288,17 +341,32 @@
     function setModo(modo) {
       modoEditor = modo;
       nodoPendienteConexion = null;
-      ['modoMover', 'modoNodo', 'modoArista', 'modoBorrar'].forEach(id => {
+      ['modoMover', 'modoNodo', 'modoArista', 'modoHeuristica', 'modoBorrar'].forEach(id => {
         document.getElementById(id).classList.remove('active');
       });
-      const mapa = { mover: 'modoMover', nodo: 'modoNodo', arista: 'modoArista', borrar: 'modoBorrar' };
+      const mapa = {
+        mover: 'modoMover',
+        nodo: 'modoNodo',
+        arista: 'modoArista',
+        heuristica: 'modoHeuristica',
+        borrar: 'modoBorrar',
+      };
       document.getElementById(mapa[modo]).classList.add('active');
       canvas.style.cursor = (modo === 'nodo') ? 'cell' : (modo === 'mover' ? 'grab' : 'pointer');
+
+      if (modo === 'arista') {
+        document.getElementById('textoBannerRuta').textContent =
+          'Modo Agregar Arista: haz clic en la primera estación y luego en la segunda.';
+      } else if (modo === 'heuristica') {
+        document.getElementById('textoBannerRuta').textContent =
+          'Modo Editar h(n): haz clic sobre cualquier estación para escribir su valor heurístico.';
+      }
       dibujar();
     }
 
     async function cargarPreset() {
       detenerSimulacion();
+      zoomVista = 1;
       const tipo = document.getElementById('presetGrafo').value;
       if (tipo === 'aleatorio') {
         await generarRedAleatoria();
@@ -308,13 +376,19 @@
       const data = await resp.json();
       grafo.nodos = data.nodos;
       grafo.aristas = data.aristas;
-      infoOrigenRed = (tipo === 'vacio') ? 'Manual' : 'Predefinido';
+      infoOrigenRed = (tipo === 'vacio') ? 'Personalizado' : 'Predefinido';
       actualizarSelectoresNodos();
+      if (tipo === 'vacio') {
+        setModo('nodo');
+        document.getElementById('textoBannerRuta').textContent =
+          'Haz clic en el lienzo para crear estaciones (se te pedirá su nombre y su valor h(n)).';
+      }
       await prepararTraza();
     }
 
     async function generarRedAleatoria() {
       detenerSimulacion();
+      zoomVista = 1;
       document.getElementById('presetGrafo').value = 'aleatorio';
       let n = parseInt(document.getElementById('numNodosAleatorios').value, 10);
       if (isNaN(n) || n < 4) n = 4;
@@ -331,17 +405,37 @@
       await prepararTraza();
     }
 
+    function sincronizarInputHeuristica() {
+      const id = document.getElementById('heurNodo').value;
+      const inp = document.getElementById('heurValor');
+      const nodo = grafo.nodos.find(n => n.id === id);
+      if (nodo && nodo.h !== undefined && nodo.h !== null && !isNaN(nodo.h)) {
+        inp.value = Math.round(Number(nodo.h));
+      } else {
+        inp.value = '';
+      }
+    }
+
     function actualizarSelectoresNodos(forzarExtremos = false) {
       const selO = document.getElementById('origen');
       const selD = document.getElementById('destino');
+      const selA1 = document.getElementById('aristaDesde');
+      const selA2 = document.getElementById('aristaHasta');
+      const selH = document.getElementById('heurNodo');
+
       const prevO = selO.value;
       const prevD = selD.value;
+      const prevA1 = selA1.value;
+      const prevA2 = selA2.value;
+      const prevH = selH.value;
 
-      selO.innerHTML = '';
-      selD.innerHTML = '';
+      [selO, selD, selA1, selA2, selH].forEach(s => { s.innerHTML = ''; });
       grafo.nodos.forEach(n => {
         selO.add(new Option(n.id, n.id));
         selD.add(new Option(n.id, n.id));
+        selA1.add(new Option(n.id, n.id));
+        selA2.add(new Option(n.id, n.id));
+        selH.add(new Option(n.id, n.id));
       });
 
       if (!forzarExtremos && grafo.nodos.some(n => n.id === prevO)) selO.value = prevO;
@@ -350,8 +444,237 @@
       if (!forzarExtremos && grafo.nodos.some(n => n.id === prevD)) selD.value = prevD;
       else if (grafo.nodos.length > 1) selD.selectedIndex = (grafo.nodos.length === 8) ? 4 : grafo.nodos.length - 1;
 
+      if (selO.value && selO.value === selD.value && grafo.nodos.length > 1) {
+        selD.selectedIndex = (selO.selectedIndex === 0) ? 1 : 0;
+      }
+
+      if (grafo.nodos.some(n => n.id === prevA1)) selA1.value = prevA1;
+      else if (grafo.nodos.length > 0) selA1.selectedIndex = 0;
+
+      if (grafo.nodos.some(n => n.id === prevA2)) selA2.value = prevA2;
+      else if (grafo.nodos.length > 1) selA2.selectedIndex = 1;
+
+      if (grafo.nodos.some(n => n.id === prevH)) selH.value = prevH;
+      else if (grafo.nodos.length > 0) selH.selectedIndex = grafo.nodos.length - 1;
+
+      sincronizarInputHeuristica();
       document.getElementById('infoGrafo').textContent =
         `|V| = ${grafo.nodos.length} · |E| = ${grafo.aristas.length} (${infoOrigenRed})`;
+    }
+
+    async function agregarAristaManual() {
+      const u = document.getElementById('aristaDesde').value;
+      const v = document.getElementById('aristaHasta').value;
+      const peso = Math.round(parseFloat(document.getElementById('aristaPeso').value));
+
+      if (!u || !v || grafo.nodos.length < 2) {
+        alert('Primero crea al menos 2 estaciones en el lienzo.');
+        return;
+      }
+      if (u === v) {
+        alert('Selecciona dos estaciones diferentes para conectar la arista.');
+        return;
+      }
+      if (isNaN(peso) || peso <= 0) {
+        alert('Ingresa un costo entero mayor a 0 km para la arista.');
+        return;
+      }
+
+      grafo.aristas = grafo.aristas.filter(a =>
+        !((a.origen === u && a.destino === v) || (a.origen === v && a.destino === u))
+      );
+      grafo.aristas.push({ origen: u, destino: v, peso, congestion: 35 });
+      actualizarSelectoresNodos();
+      await prepararTraza();
+    }
+
+    async function asignarHeuristicaManual() {
+      const id = document.getElementById('heurNodo').value;
+      const valStr = document.getElementById('heurValor').value.trim();
+      const nodo = grafo.nodos.find(n => n.id === id);
+      if (!nodo) {
+        alert('Primero crea una estación en el lienzo.');
+        return;
+      }
+      if (valStr === '') {
+        nodo.h = null;
+      } else {
+        const val = Math.round(parseFloat(valStr));
+        if (isNaN(val) || val < 0) {
+          alert('Ingresa un valor heurístico entero mayor o igual a 0.');
+          return;
+        }
+        nodo.h = val;
+      }
+      await prepararTraza();
+    }
+
+    function calcularHeuristica(nodoId, destinoId) {
+      const n1 = grafo.nodos.find(n => n.id === nodoId);
+      if (!n1) return 0;
+      if (n1.h !== undefined && n1.h !== null && !isNaN(n1.h)) {
+        return Math.round(Number(n1.h));
+      }
+      if (infoOrigenRed === 'Personalizado') {
+        return 0;
+      }
+      const n2 = grafo.nodos.find(n => n.id === destinoId);
+      if (!n2) return 0;
+      return Math.round(Math.hypot(n2.x - n1.x, n2.y - n1.y));
+    }
+
+    function reconstruirCaminoAStar(predecesores, nodoFin) {
+      const camino = [];
+      let curr = nodoFin;
+      const guardia = new Set();
+      while (curr && !guardia.has(curr)) {
+        guardia.add(curr);
+        camino.unshift(curr);
+        curr = predecesores[curr] || null;
+      }
+      return camino;
+    }
+
+    function generarTrazaAStarLocal(origen, destino) {
+      const pasos = [];
+      if (origen === destino) {
+        pasos.push({
+          linea: 4,
+          actual: origen,
+          visitados: [origen],
+          aristas_arbol: [],
+          estructura: [],
+          ruta_parcial: [origen],
+          decision: 'meta',
+          mensaje: `🎯 ¡Meta alcanzada! El origen y destino son ${origen} (0 km).`,
+        });
+        return pasos;
+      }
+
+      const ady = {};
+      grafo.nodos.forEach(n => { ady[n.id] = []; });
+      grafo.aristas.forEach(a => {
+        if (ady[a.origen]) ady[a.origen].push({ vecino: a.destino, peso: Math.round(Number(a.peso)) });
+        if (ady[a.destino]) ady[a.destino].push({ vecino: a.origen, peso: Math.round(Number(a.peso)) });
+      });
+
+      const gScore = {};
+      grafo.nodos.forEach(n => { gScore[n.id] = Infinity; });
+      gScore[origen] = 0;
+
+      const predecesores = { [origen]: null };
+      const cerrados = [];
+      const arbol = [];
+      const hInicio = calcularHeuristica(origen, destino);
+      const abiertos = [{ nodo: origen, f: hInicio, g: 0, h: hInicio }];
+
+      const formatoHeap = () =>
+        [...abiertos]
+          .sort((a, b) => a.f - b.f)
+          .map(x => `${x.nodo} (f=${x.f})`);
+
+      pasos.push({
+        linea: 1,
+        actual: origen,
+        visitados: [],
+        aristas_arbol: [],
+        estructura: formatoHeap(),
+        ruta_parcial: [origen],
+        decision: 'si',
+        mensaje: `Inicio en ${origen}: g=0, h=${hInicio}, f=${hInicio}.`,
+      });
+
+      while (abiertos.length > 0) {
+        abiertos.sort((a, b) => (a.f - b.f) || (a.h - b.h));
+        const { nodo: actual, f: fActual, g: gActual } = abiertos.shift();
+
+        if (cerrados.includes(actual)) continue;
+        cerrados.push(actual);
+        const rutaActual = reconstruirCaminoAStar(predecesores, actual);
+
+        if (actual === destino) {
+          const costoTotal = Math.round(gActual);
+          pasos.push({
+            linea: 4,
+            actual,
+            visitados: [...cerrados],
+            aristas_arbol: [...arbol],
+            estructura: formatoHeap(),
+            ruta_parcial: rutaActual,
+            decision: 'meta',
+            mensaje: `🎯 ¡Meta alcanzada! Ruta óptima (${costoTotal} km): ${rutaActual.join(' ➔ ')}.`,
+          });
+          return pasos;
+        }
+
+        pasos.push({
+          linea: 3,
+          actual,
+          visitados: [...cerrados],
+          aristas_arbol: [...arbol],
+          estructura: formatoHeap(),
+          ruta_parcial: rutaActual,
+          decision: 'si',
+          mensaje: `Extraído ${actual} del MinHeap con menor f(n)=${Math.round(fActual)} (g=${Math.round(gActual)}).`,
+        });
+
+        for (const { vecino, peso } of (ady[actual] || [])) {
+          if (cerrados.includes(vecino)) continue;
+          const tentativoG = Math.round(gActual + peso);
+
+          if (tentativoG < gScore[vecino]) {
+            gScore[vecino] = tentativoG;
+            predecesores[vecino] = actual;
+            const hVec = calcularHeuristica(vecino, destino);
+            const fVec = Math.round(tentativoG + hVec);
+
+            const idxExistente = abiertos.findIndex(x => x.nodo === vecino);
+            if (idxExistente !== -1) abiertos.splice(idxExistente, 1);
+            abiertos.push({ nodo: vecino, f: fVec, g: tentativoG, h: hVec });
+
+            const idxArista = arbol.findIndex(par => par[1] === vecino);
+            if (idxArista !== -1) arbol.splice(idxArista, 1);
+            arbol.push([actual, vecino]);
+
+            const rutaTentativa = reconstruirCaminoAStar(predecesores, vecino);
+            pasos.push({
+              linea: 7,
+              actual,
+              arista_eval: [actual, vecino],
+              visitados: [...cerrados],
+              aristas_arbol: [...arbol],
+              estructura: formatoHeap(),
+              ruta_parcial: rutaTentativa,
+              decision: 'si',
+              mensaje: `✅ ${actual} ➔ ${vecino} (+${peso} km): g=${tentativoG}, h=${hVec} ➔ f=${fVec}.`,
+            });
+          } else {
+            pasos.push({
+              linea: 7,
+              actual,
+              arista_eval: [actual, vecino],
+              visitados: [...cerrados],
+              aristas_arbol: [...arbol],
+              estructura: formatoHeap(),
+              ruta_parcial: rutaActual,
+              decision: 'no',
+              mensaje: `❌ ${actual} ➔ ${vecino} descartado (g=${tentativoG} ≥ ${gScore[vecino]}).`,
+            });
+          }
+        }
+      }
+
+      pasos.push({
+        linea: 4,
+        actual: origen,
+        visitados: [...cerrados],
+        aristas_arbol: [...arbol],
+        estructura: [],
+        ruta_parcial: [],
+        decision: 'no',
+        mensaje: `⚠️ No existe ruta conectada entre ${origen} y ${destino}.`,
+      });
+      return pasos;
     }
 
     async function prepararTraza() {
@@ -364,7 +687,7 @@
       const etiquetas = {
         dfs: 'PilaLIFO (último en entrar, primero en salir):',
         bfs: 'ColaFIFO (primero en entrar, primero en salir):',
-        dijkstra: 'MinHeap (menor costo acumulado):',
+        dijkstra: 'MinHeap (menor costo acumulado g):',
         a_estrella: 'MinHeap (menor f(n) = g(n) + h(n)):',
       };
       document.getElementById('etiquetaEstructura').textContent = etiquetas[algoritmo];
@@ -390,7 +713,9 @@
       });
       const data = await resp.json();
       traza.pseudocodigo = data.pseudocodigo;
-      traza.pasos = data.pasos;
+      traza.pasos = (algoritmo === 'a_estrella')
+        ? generarTrazaAStarLocal(origen, destino)
+        : data.pasos;
 
       document.getElementById('tituloPseudo').textContent = data.pseudocodigo[0].replace(':', '');
       renderizarPseudocodigo(data.pseudocodigo, -1);
@@ -416,9 +741,15 @@
       lista.forEach(item => {
         const tr = document.createElement('tr');
         if (item.clave === activo) tr.style.background = 'rgba(56, 189, 248, 0.15)';
-        tr.innerHTML = `<td>${item.nombre}</td><td>${item.costo}</td><td>${item.explorados}</td><td>${item.tiempo_us} µs</td>`;
+        const costoEntero = (typeof item.costo === 'number') ? Math.round(item.costo) : item.costo;
+        tr.innerHTML = `<td>${item.nombre}</td><td>${costoEntero}</td><td>${item.explorados}</td><td>${item.tiempo_us} µs</td>`;
         tbody.appendChild(tr);
       });
+    }
+
+    function obtenerRutaDelPaso(paso) {
+      if (!paso) return [];
+      return Array.isArray(paso.ruta_parcial) ? paso.ruta_parcial : [];
     }
 
     function actualizarUIEstado() {
@@ -429,12 +760,14 @@
       const caja = document.getElementById('cajaEstado');
       const contEst = document.getElementById('contenedorEstructura');
       const banner = document.getElementById('textoBannerRuta');
+      const origenId = document.getElementById('origen').value;
+      const destinoId = document.getElementById('destino').value;
 
       if (idx < 0 || total === 0) {
         caja.className = 'estado-box';
         caja.innerHTML = `Listo (${total} pasos). Pulsa <strong>Paso ⏭</strong>, <strong>▶ Simular</strong> o <strong>⚡ Ruta Final</strong>.`;
         contEst.innerHTML = '<span style="color:#64748b; font-size:0.74rem;">en espera</span>';
-        banner.textContent = `Origen: ${document.getElementById('origen').value || '-'} ➔ Destino: ${document.getElementById('destino').value || '-'}`;
+        banner.textContent = `Origen: ${origenId || '-'} ➔ Destino: ${destinoId || '-'}`;
         renderizarPseudocodigo(traza.pseudocodigo, -1);
         return;
       }
@@ -445,8 +778,8 @@
       caja.className = 'estado-box ' + (paso.decision || '');
       caja.textContent = paso.mensaje;
 
-      const ruta = paso.ruta_parcial || [];
-      banner.textContent = ruta.length > 0
+      const ruta = obtenerRutaDelPaso(paso);
+      banner.textContent = ruta.length >= 2
         ? `Ruta trazada: ${ruta.join(' ➔ ')} (${ruta.length - 1} tramos)`
         : 'Explorando...';
 
@@ -588,22 +921,26 @@
     }
 
     function mundoAPantalla(x, y, bounds) {
-      const padX = 55, padY = 45;
+      const padX = 55, padY = 48;
       const w = Math.max(1, canvas.width - padX * 2);
       const h = Math.max(1, canvas.height - padY * 2);
+      const baseX = padX + ((x - bounds.minX) / (bounds.maxX - bounds.minX)) * w;
+      const baseY = canvas.height - padY - ((y - bounds.minY) / (bounds.maxY - bounds.minY)) * h;
       return {
-        px: padX + ((x - bounds.minX) / (bounds.maxX - bounds.minX)) * w,
-        py: canvas.height - padY - ((y - bounds.minY) / (bounds.maxY - bounds.minY)) * h,
+        px: canvas.width / 2 + (baseX - canvas.width / 2) * zoomVista,
+        py: canvas.height / 2 + (baseY - canvas.height / 2) * zoomVista,
       };
     }
 
     function pantallaAMundo(px, py, bounds) {
-      const padX = 55, padY = 45;
+      const padX = 55, padY = 48;
       const w = Math.max(1, canvas.width - padX * 2);
       const h = Math.max(1, canvas.height - padY * 2);
+      const baseX = canvas.width / 2 + (px - canvas.width / 2) / zoomVista;
+      const baseY = canvas.height / 2 + (py - canvas.height / 2) / zoomVista;
       return {
-        x: Math.round((bounds.minX + ((px - padX) / w) * (bounds.maxX - bounds.minX)) * 10) / 10,
-        y: Math.round((bounds.minY + ((canvas.height - padY - py) / h) * (bounds.maxY - bounds.minY)) * 10) / 10,
+        x: Math.round((bounds.minX + ((baseX - padX) / w) * (bounds.maxX - bounds.minX)) * 10) / 10,
+        y: Math.round((bounds.minY + ((canvas.height - padY - baseY) / h) * (bounds.maxY - bounds.minY)) * 10) / 10,
       };
     }
 
@@ -625,21 +962,21 @@
       ctx.restore();
     }
 
-    function dibujarEtiquetaPeso(p1, p2, texto, destacada) {
+    function dibujarEtiquetaPeso(p1, p2, texto, destacada = false) {
       const dx = p2.px - p1.px;
       const dy = p2.py - p1.py;
       const len = Math.hypot(dx, dy) || 1;
       const nx = -dy / len;
       const ny = dx / len;
-      const mx = p1.px + dx * 0.44 + nx * 8;
-      const my = p1.py + dy * 0.44 + ny * 8;
+      const mx = p1.px + dx * 0.45 + nx * 8;
+      const my = p1.py + dy * 0.45 + ny * 8;
 
       ctx.font = destacada ? 'bold 11px Segoe UI' : '10px Segoe UI';
       const ancho = ctx.measureText(texto).width + 10;
       const alto = 16;
 
-      ctx.fillStyle = destacada ? '#064e3b' : 'rgba(11, 17, 32, 0.88)';
-      ctx.strokeStyle = destacada ? '#10b981' : 'rgba(51, 65, 85, 0.75)';
+      ctx.fillStyle = destacada ? '#064e3b' : 'rgba(11, 17, 32, 0.9)';
+      ctx.strokeStyle = destacada ? '#10b981' : 'rgba(51, 65, 85, 0.8)';
       ctx.lineWidth = destacada ? 1.5 : 1;
 
       ctx.beginPath();
@@ -660,11 +997,15 @@
       grafo.nodos.forEach(n => { pos[n.id] = mundoAPantalla(n.x, n.y, bounds); });
 
       const paso = (traza.indice >= 0 && traza.pasos[traza.indice]) ? traza.pasos[traza.indice] : null;
-      const ruta = paso ? (paso.ruta_parcial || []) : [];
+      const origenId = document.getElementById('origen').value;
+      const destinoId = document.getElementById('destino').value;
+      const ruta = obtenerRutaDelPaso(paso);
       const evalArista = paso ? paso.arista_eval : null;
       const visitados = paso ? (paso.visitados || []) : [];
       const arbol = paso ? (paso.aristas_arbol || []) : [];
       const mostrarPesos = document.getElementById('verPesos').checked;
+      const mostrarHeur = document.getElementById('verHeuristica').checked;
+      const algoritmoActual = document.getElementById('algoritmo').value;
 
       const estaEnRuta = (u, v) => {
         for (let i = 0; i < ruta.length - 1; i++) {
@@ -685,12 +1026,12 @@
         ctx.beginPath();
         ctx.moveTo(p1.px, p1.py);
         ctx.lineTo(p2.px, p2.py);
-        ctx.strokeStyle = enArbol ? 'rgba(56, 189, 248, 0.55)' : 'rgba(148, 163, 184, 0.25)';
-        ctx.lineWidth = enArbol ? 2.6 : 1.4;
+        ctx.strokeStyle = enArbol ? 'rgba(56, 189, 248, 0.7)' : 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = enArbol ? 2.8 : 1.7;
         ctx.stroke();
 
         if (mostrarPesos && grafo.nodos.length <= 55 && !estaEnRuta(a.origen, a.destino)) {
-          dibujarEtiquetaPeso(p1, p2, `${a.peso}`, false);
+          dibujarEtiquetaPeso(p1, p2, `${Math.round(a.peso)} km`, false);
         }
       });
 
@@ -716,7 +1057,7 @@
             (a.origen === ruta[i] && a.destino === ruta[i + 1]) ||
             (a.origen === ruta[i + 1] && a.destino === ruta[i])
           );
-          if (aristaObj) dibujarEtiquetaPeso(p1, p2, `${aristaObj.peso} km`, true);
+          if (aristaObj) dibujarEtiquetaPeso(p1, p2, `${Math.round(aristaObj.peso)} km`, true);
         }
       }
 
@@ -742,8 +1083,6 @@
       }
 
       const radio = grafo.nodos.length > 60 ? 8 : (grafo.nodos.length > 30 ? 14 : 17);
-      const origenId = document.getElementById('origen').value;
-      const destinoId = document.getElementById('destino').value;
 
       grafo.nodos.forEach(n => {
         const p = pos[n.id];
@@ -776,6 +1115,19 @@
           ctx.fillText(n.id, p.px, p.py);
         }
 
+        if (algoritmoActual === 'a_estrella' && mostrarHeur && destinoId && grafo.nodos.length <= 40) {
+          let textoH = '';
+          if (infoOrigenRed === 'Personalizado' && (n.h === undefined || n.h === null || isNaN(n.h))) {
+            textoH = 'h:?';
+          } else {
+            textoH = `h:${calcularHeuristica(n.id, destinoId)}`;
+          }
+          ctx.fillStyle = '#d8b4fe';
+          ctx.font = 'bold 9.5px Segoe UI';
+          ctx.textAlign = 'center';
+          ctx.fillText(textoH, p.px, p.py + radio + 10);
+        }
+
         if (idxEnRuta !== -1 && grafo.nodos.length <= 60) {
           ctx.beginPath();
           ctx.arc(p.px + radio * 0.85, p.py - radio * 0.85, 8, 0, Math.PI * 2);
@@ -792,7 +1144,7 @@
       const bounds = obtenerBounds();
       for (const n of grafo.nodos) {
         const p = mundoAPantalla(n.x, n.y, bounds);
-        if (Math.hypot(px - p.px, py - p.py) <= 19) return n;
+        if (Math.hypot(px - p.px, py - p.py) <= 20) return n;
       }
       return null;
     }
@@ -807,7 +1159,7 @@
         if (nodoClic) nodoArrastrado = nodoClic;
       } else if (modoEditor === 'nodo') {
         if (!nodoClic) {
-          const sugerido = `N${grafo.nodos.length + 1}`;
+          const sugerido = `E${grafo.nodos.length + 1}`;
           const nombre = prompt('Nombre de la nueva estación:', sugerido);
           if (!nombre) return;
           const idLimpio = nombre.trim().toUpperCase();
@@ -815,9 +1167,26 @@
             alert('Ya existe una estación con ese nombre.');
             return;
           }
+
+          let hAsignada = null;
+          if (infoOrigenRed === 'Personalizado') {
+            const hStr = prompt(
+              `Valor heurístico entero h(${idLimpio}) hasta la meta (0 si es la meta, o deja vacío para asignarlo luego):`,
+              ''
+            );
+            if (hStr !== null && hStr.trim() !== '') {
+              const hNum = Math.round(parseFloat(hStr));
+              if (!isNaN(hNum) && hNum >= 0) {
+                hAsignada = hNum;
+              } else {
+                alert('Valor heurístico no válido; quedará pendiente (h:?) hasta que lo edites.');
+              }
+            }
+          }
+
           const bounds = obtenerBounds();
           const coords = pantallaAMundo(px, py, bounds);
-          grafo.nodos.push({ id: idLimpio, x: coords.x, y: coords.y });
+          grafo.nodos.push({ id: idLimpio, x: coords.x, y: coords.y, h: hAsignada });
           actualizarSelectoresNodos();
           await prepararTraza();
         }
@@ -825,10 +1194,12 @@
         if (nodoClic) {
           if (!nodoPendienteConexion) {
             nodoPendienteConexion = nodoClic.id;
+            document.getElementById('textoBannerRuta').textContent =
+              `Estación origen seleccionada: ${nodoPendienteConexion}. Ahora haz clic en la estación destino.`;
             dibujar();
           } else if (nodoPendienteConexion !== nodoClic.id) {
-            const pesoStr = prompt(`Distancia en km entre ${nodoPendienteConexion} y ${nodoClic.id}:`, '5');
-            const peso = parseFloat(pesoStr);
+            const pesoStr = prompt(`Costo entero de la arista (${nodoPendienteConexion} ➔ ${nodoClic.id}) en km:`, '5');
+            const peso = Math.round(parseFloat(pesoStr));
             if (!isNaN(peso) && peso > 0) {
               grafo.aristas = grafo.aristas.filter(a =>
                 !((a.origen === nodoPendienteConexion && a.destino === nodoClic.id) ||
@@ -840,6 +1211,26 @@
             }
             nodoPendienteConexion = null;
             dibujar();
+          }
+        }
+      } else if (modoEditor === 'heuristica') {
+        if (nodoClic) {
+          const actualH = (nodoClic.h !== undefined && nodoClic.h !== null) ? Math.round(nodoClic.h) : '';
+          const hStr = prompt(`Ingresa el valor heurístico entero h(${nodoClic.id}) hasta la meta (≥ 0):`, actualH);
+          if (hStr !== null) {
+            if (hStr.trim() === '') {
+              nodoClic.h = null;
+            } else {
+              const hNum = Math.round(parseFloat(hStr));
+              if (!isNaN(hNum) && hNum >= 0) {
+                nodoClic.h = hNum;
+              } else {
+                alert('Ingresa un número entero mayor o igual a 0.');
+                return;
+              }
+            }
+            sincronizarInputHeuristica();
+            await prepararTraza();
           }
         }
       } else if (modoEditor === 'borrar') {
@@ -874,7 +1265,7 @@
       detenerSimulacion();
       grafo = { nodos: [], aristas: [] };
       nodoPendienteConexion = null;
-      infoOrigenRed = 'Manual';
+      infoOrigenRed = 'Personalizado';
       actualizarSelectoresNodos();
       await prepararTraza();
     }

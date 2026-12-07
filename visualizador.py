@@ -99,7 +99,7 @@ def _construir_grafo_desde_json(nodos_json, aristas_json):
         grafo.agregar_conexion(
             a["origen"],
             a["destino"],
-            float(a["peso"]),
+            int(round(float(a["peso"]))),
             int(a.get("congestion", 40)),
         )
     return grafo
