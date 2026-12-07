@@ -520,7 +520,20 @@
       }
       const n2 = grafo.nodos.find(n => n.id === destinoId);
       if (!n2) return 0;
-      return Math.round(Math.hypot(n2.x - n1.x, n2.y - n1.y));
+
+      let factorEscala = 1;
+      grafo.aristas.forEach(a => {
+        const u = grafo.nodos.find(nd => nd.id === a.origen);
+        const v = grafo.nodos.find(nd => nd.id === a.destino);
+        if (u && v) {
+          const dist = Math.hypot(v.x - u.x, v.y - u.y);
+          if (dist > 0) {
+            factorEscala = Math.min(factorEscala, Number(a.peso) / dist);
+          }
+        }
+      });
+
+      return Math.floor(Math.hypot(n2.x - n1.x, n2.y - n1.y) * factorEscala);
     }
 
     function reconstruirCaminoAStar(predecesores, nodoFin) {
@@ -546,6 +559,7 @@
           estructura: [],
           ruta_parcial: [origen],
           decision: 'meta',
+          costo_total: 0,
           mensaje: `🎯 ¡Meta alcanzada! El origen y destino son ${origen} (0 km).`,
         });
         return pasos;
@@ -602,6 +616,7 @@
             estructura: formatoHeap(),
             ruta_parcial: rutaActual,
             decision: 'meta',
+            costo_total: costoTotal,
             mensaje: `🎯 ¡Meta alcanzada! Ruta óptima (${costoTotal} km): ${rutaActual.join(' ➔ ')}.`,
           });
           return pasos;
@@ -712,9 +727,17 @@
         }),
       });
       const data = await resp.json();
+      const pasosAStar = generarTrazaAStarLocal(origen, destino);
+      const finAStar = pasosAStar[pasosAStar.length - 1];
+      const filaAStar = data.comparativa.find(x => x.clave === 'a_estrella');
+      if (filaAStar && finAStar && finAStar.decision === 'meta') {
+        filaAStar.costo = `${finAStar.costo_total} km`;
+        filaAStar.explorados = finAStar.visitados.length;
+      }
+
       traza.pseudocodigo = data.pseudocodigo;
       traza.pasos = (algoritmo === 'a_estrella')
-        ? generarTrazaAStarLocal(origen, destino)
+        ? pasosAStar
         : data.pasos;
 
       document.getElementById('tituloPseudo').textContent = data.pseudocodigo[0].replace(':', '');
@@ -736,17 +759,17 @@
     }
 
     function renderizarTablaComparativa(lista, activo) {
-   const tbody = document.getElementById('tablaComp');
-   tbody.innerHTML = '';
-   lista.forEach(item => {
-     const tr = document.createElement('tr');
-     if (item.clave === activo) tr.style.background = 'rgba(56, 189, 248, 0.15)';
-     const costoEntero = String(item.costo).replace(/\d+(\.\d+)?/g, m => Math.round(Number(m)));
-     const tiempoEntero = Math.round(Number(item.tiempo_us)) || item.tiempo_us;
-     tr.innerHTML = `<td>${item.nombre}</td><td>${costoEntero}</td><td>${item.explorados}</td><td>${tiempoEntero} µs</td>`;
-     tbody.appendChild(tr);
-   });
- }
+      const tbody = document.getElementById('tablaComp');
+      tbody.innerHTML = '';
+      lista.forEach(item => {
+        const tr = document.createElement('tr');
+        if (item.clave === activo) tr.style.background = 'rgba(56, 189, 248, 0.15)';
+        const costoEntero = String(item.costo).replace(/\d+(\.\d+)?/g, m => Math.round(Number(m)));
+        const tiempoEntero = Math.round(Number(item.tiempo_us)) || item.tiempo_us;
+        tr.innerHTML = `<td>${item.nombre}</td><td>${costoEntero}</td><td>${item.explorados}</td><td>${tiempoEntero} µs</td>`;
+        tbody.appendChild(tr);
+      });
+    }
 
     function obtenerRutaDelPaso(paso) {
       if (!paso) return [];
