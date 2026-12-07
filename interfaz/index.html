@@ -602,8 +602,8 @@
         abiertos.sort((a, b) => (a.f - b.f) || (a.h - b.h));
         const { nodo: actual, f: fActual, g: gActual } = abiertos.shift();
 
-        if (cerrados.includes(actual)) continue;
-        cerrados.push(actual);
+        if (gActual > gScore[actual]) continue;
+        if (!cerrados.includes(actual)) cerrados.push(actual);
         const rutaActual = reconstruirCaminoAStar(predecesores, actual);
 
         if (actual === destino) {
@@ -634,7 +634,6 @@
         });
 
         for (const { vecino, peso } of (ady[actual] || [])) {
-          if (cerrados.includes(vecino)) continue;
           const tentativoG = Math.round(gActual + peso);
 
           if (tentativoG < gScore[vecino]) {

@@ -193,7 +193,7 @@ def _generar_traza_dfs(grafo, origen, destino):
 
         vecinos = grafo.obtener_vecinos(actual)
         nuevos = 0
-        for arista in reversed(vecinos):
+        for arista in vecinos:
             v = arista.destino
             if v not in visitados:
                 nuevos += 1
