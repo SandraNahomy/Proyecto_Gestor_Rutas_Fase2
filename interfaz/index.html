@@ -736,16 +736,17 @@
     }
 
     function renderizarTablaComparativa(lista, activo) {
-      const tbody = document.getElementById('tablaComp');
-      tbody.innerHTML = '';
-      lista.forEach(item => {
-        const tr = document.createElement('tr');
-        if (item.clave === activo) tr.style.background = 'rgba(56, 189, 248, 0.15)';
-        const costoEntero = (typeof item.costo === 'number') ? Math.round(item.costo) : item.costo;
-        tr.innerHTML = `<td>${item.nombre}</td><td>${costoEntero}</td><td>${item.explorados}</td><td>${item.tiempo_us} µs</td>`;
-        tbody.appendChild(tr);
-      });
-    }
+   const tbody = document.getElementById('tablaComp');
+   tbody.innerHTML = '';
+   lista.forEach(item => {
+     const tr = document.createElement('tr');
+     if (item.clave === activo) tr.style.background = 'rgba(56, 189, 248, 0.15)';
+     const costoEntero = String(item.costo).replace(/\d+(\.\d+)?/g, m => Math.round(Number(m)));
+     const tiempoEntero = Math.round(Number(item.tiempo_us)) || item.tiempo_us;
+     tr.innerHTML = `<td>${item.nombre}</td><td>${costoEntero}</td><td>${item.explorados}</td><td>${tiempoEntero} µs</td>`;
+     tbody.appendChild(tr);
+   });
+ }
 
     function obtenerRutaDelPaso(paso) {
       if (!paso) return [];
